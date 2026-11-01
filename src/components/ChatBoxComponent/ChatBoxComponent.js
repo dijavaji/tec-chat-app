@@ -1,9 +1,10 @@
-import React, {useState, useEffect}from 'react';
+import React, {useState, useEffect, useRef} from 'react';
 import Stomp from 'stompjs';
 import Sockjs from 'sockjs-client';
 import { v4 as uuidv4 } from 'uuid';
 import { Widget, addResponseMessage, toggleWidget, toggleMsgLoader, renderCustomComponent} from 'react-multiple-chat-widget';
-import { API_SERVER_BACKEND, AUDIT_APP, APP_NAME} from "../../utils/tec-chat.constants";
+import { API_SERVER_BACKEND, AUDIT_APP, APP_NAME, AUDIT_MESSAGE_ROLE } from "../../utils/tec-chat.constants";
+import AuditService from '../../services/audit.service';
 
 import 'react-multiple-chat-widget/lib/styles.css';
 
@@ -16,8 +17,13 @@ const ChatBoxComponent = () => {
 
   //const [chatToggle, setChatToggle] = useState(false);
   const [stompCLient, setStompCLient] = useState(null);
-  const [messageId] = useState(uuidv4(),);
+  const [messageId] = useState(uuidv4());
   const [nickName, setNickName] = useState('usuario');
+  const [isChatEnded, setIsChatEnded] = useState(false);
+
+  const conversationHistoryRef = useRef([]);
+  const startedAtRef = useRef(new Date().toISOString());
+  const stompClientRef = useRef(null);
 
   useEffect(() => {
    //addResponseMessage('Welcome to this **awesome** chat!');
@@ -35,19 +41,71 @@ const ChatBoxComponent = () => {
        //addResponseMessage((prevMessages)=> [...prevMessages, receivedMessages]);
        toggleMsgLoader(messageId);
        addResponseMessage(messageId, receivedMessages.text);
+
+       // Registrar mensaje del asistente en el historial para auditoría
+       conversationHistoryRef.current.push({
+         messageId: receivedMessages.id || uuidv4(),
+         role: AUDIT_MESSAGE_ROLE.ASSISTANT,
+         content: receivedMessages.text,
+         occurredAt: new Date().toISOString()
+       });
      });
    });
    setStompCLient(client);
+   stompClientRef.current = client;
    return () =>{
-     client.disconnect();
+     if (client && client.connected) {
+       client.disconnect();
+     }
    };
 
- }, []);
+ }, [messageId]);
 
   const handleNewUserMessage = async (newMessage) => {
     //console.log(`New message incoming! ${newMessage}`);
     // Now send the message throught the backend API
     try{
+      if (isChatEnded) {
+        addResponseMessage(messageId, 'Esta conversación ya ha finalizado.');
+        return;
+      }
+
+      const trimmedMessage = newMessage.trim();
+
+      // Detectar comando de cierre como /end
+      if (trimmedMessage.toLowerCase() === '/end') {
+        setIsChatEnded(true);
+        const endedAt = new Date().toISOString();
+
+        const auditData = {
+          chatId: messageId,
+          assistantId: APP_NAME || AUDIT_APP.DEFAULT_ASSISTANT_ID,
+          startedAt: startedAtRef.current,
+          endedAt: endedAt,
+          messages: [...conversationHistoryRef.current]
+        };
+
+        toggleMsgLoader(messageId);
+        try {
+          await AuditService.sendConversationAudit(auditData);
+          toggleMsgLoader(messageId);
+          addResponseMessage(messageId, 'Conversación finalizada y auditada con éxito.');
+        } catch (auditErr) {
+          toggleMsgLoader(messageId);
+          console.error('Error al registrar auditoría:', auditErr);
+          addResponseMessage(messageId, 'La conversación ha finalizado, pero ocurrió un problema al guardar la auditoría.');
+        }
+
+        return;
+      }
+
+      // Registrar mensaje del usuario en el historial
+      conversationHistoryRef.current.push({
+        messageId: uuidv4(),
+        role: AUDIT_MESSAGE_ROLE.USER,
+        content: newMessage,
+        occurredAt: new Date().toISOString()
+      });
 
       if (newMessage.toLowerCase().includes('info')) {
       renderCustomComponent(CustomCard, {
@@ -57,12 +115,7 @@ const ChatBoxComponent = () => {
       });
     } else {
       // Simular respuesta de la API (reemplazar con llamada real a sendMessageToAPI)
-      toggleMsgLoader();
-      /*const response = await new Promise(resolve => {
-          setTimeout(() => {
-              resolve(`Respuesta simulada: "${newMessage}"`);
-          }, 1000);
-      });*/
+      toggleMsgLoader(messageId);
       const chatMessage = {
         id:messageId,
         displayName:nickName,
@@ -71,8 +124,10 @@ const ChatBoxComponent = () => {
         createdBy:AUDIT_APP.CREATE_BY
       };
 
-      toggleMsgLoader(messageId);
-      const response = stompCLient.send('/app/chat', {}, JSON.stringify(chatMessage));
+      const activeClient = stompClientRef.current || stompCLient;
+      if (activeClient) {
+        activeClient.send('/app/chat', {}, JSON.stringify(chatMessage));
+      }
       //console.log(`responde api ${response}`);
       //addResponseMessage(response);
     }

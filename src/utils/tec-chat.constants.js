@@ -10,11 +10,13 @@ export const API_SERVER_BACKEND={
     HOST_AUTH: process.env.REACT_APP_API_SERVER_BACKEND_HOST_AUTH,
     HOST_DOCUMENT_LOADER:process.env.REACT_APP_API_SERVER_BACKEND_HOST_DOCUMENT_LOADER,
     HOST_MESSAGE: process.env.REACT_APP_API_SERVER_BACKEND_HOST_MESSAGE,
+    HOST_AUDIT: process.env.REACT_APP_API_SERVER_BACKEND_HOST_AUDIT || "http://localhost:8085",
     AUTH: "/api/v1/auth",
     USER: "/api/v1/users",
     INTENT: "/api/v1/intents",
     MESSAGE: "/api/v1/messages",
-    FILE : "/api/v1/files"
+    FILE : "/api/v1/files",
+    AUDIT_CONVERSATIONS: "/api/v1/audits/conversations"
 };
 export const STATUS = {
   OK: 200,
@@ -41,6 +43,13 @@ export const HTTP_METHODS = {
 export const AUDIT_APP={
   UPDATE_BY: "app-web",
   CREATE_BY: "app-web",
+  BEARER_TOKEN: process.env.REACT_APP_AUDIT_BEARER_TOKEN || "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbiIsImlhdCI6MTc5NTY1MDgxOSwiZXhwIjoxNzk4MjQyODE5fQ.xel_c6UkqzRalpBX835ACIC3KlpcqA829KzBBb04EjA",
+  DEFAULT_ASSISTANT_ID: "tec_praxis_bot"
+};
+
+export const AUDIT_MESSAGE_ROLE = {
+  USER: "USER",
+  ASSISTANT: "ASSISTANT"
 };
 
 export const FORMAT_APP={
