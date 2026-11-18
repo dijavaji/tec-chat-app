@@ -6,7 +6,7 @@ import { NavLink, Link, useHistory } from 'react-router-dom';
 import { Menu, MenuItem, Accordion, AccordionSummary, AccordionDetails, Typography, List, ListItem, ListItemIcon, ListItemText } from '@material-ui/core';
 import { MdOutlineDashboard, MdOutlineTextsms, MdOutlineUploadFile, MdOutlineTextSnippet, MdExpandMore } from "react-icons/md";
 import { RiAiGenerate2, RiChatAi4Line, RiFileCopyLine} from "react-icons/ri";
-import { FaWhatsapp } from 'react-icons/fa';
+import { FaWhatsapp, FaSearch } from 'react-icons/fa';
 import { IoHomeOutline, IoPersonOutline, IoLogOutOutline } from "react-icons/io5";
 import { toast } from 'react-toastify';
 
@@ -124,6 +124,12 @@ const SidebarComponent = () => {
       <NavLink className="nav-link" activeClassName="active" exact to="/channel-connect">
       <span className="nav-icon"><FaWhatsapp /></span>
       <span className="nav-text">Whatsapp</span>
+      </NavLink>
+      </li>
+      <li className="nav-item">
+      <NavLink className="nav-link" activeClassName="active" exact to="/audit-bot">
+      <span className="nav-icon"><FaSearch /></span>
+      <span className="nav-text">Auditoria</span>
       </NavLink>
       </li>
 
