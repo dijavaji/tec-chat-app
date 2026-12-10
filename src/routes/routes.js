@@ -22,7 +22,10 @@ import Auth from "../pages/Auth";
 import UserPage from "../pages/UserPage";
 import BannerPage from "../pages/ui/BannerPage";
 import PricePage from "../pages/ui/PricePage";
-import AgentsPage from "../pages/AgentsPage"
+import AgentsPage from "../pages/AgentsPage";
+import ChannelPage from "../pages/ChannelPage";
+import AuditBotPage from "../pages/AuditBotPage";
+
 
 //import {ReportPage, ReportUserPage } from "../pages/ReportPage";
 
@@ -128,6 +131,20 @@ const routes=[
   {
     path:"/url-upload",
     component:UrlUploadComponent,
+    layout: LayoutHome,
+    private:true
+  },
+  {
+    path:"/channel-connect",
+    component:ChannelPage,
+    exact: true,
+    layout: LayoutHome,
+    private:true
+  },
+  {
+    path:"/audit-bot",
+    component:AuditBotPage,
+    exact: true,
     layout: LayoutHome,
     private:true
   },
